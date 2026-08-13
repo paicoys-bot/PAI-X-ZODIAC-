@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>PAI X ZODIAK - CRASH</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;700&display=swap');
+    :root {
+      --main-color: #ff1e1e;
+      --glow: rgba(255, 30, 30, 0.7);
+    }
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      text-align: center;
+      padding: 20px;
+      background: #0a0a0a;
+      color: #fff;
+      min-height: 100vh;
+    }
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 28px;
+      color: var(--main-color);
+      text-shadow: 0 0 10px var(--glow);
+      letter-spacing: 2px;
+    }
+.card {
+      background: #141414;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      padding: 15px;
+      margin: 15px auto;
+      max-width: 400px;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+    }
+    button {
+      padding: 12px 20px;
+      font-size: 16px;
+      margin: 8px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--main-color);
+      cursor: pointer;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      background: #1a1a1a;
+      color: var(--main-color);
+      transition: 0.2s;
+    }
+    button:hover {
+      background: var(--main-color);
+      color: #000;
+      box-shadow: 0 0 15px var(--glow);
+    }
+    button.crash {
+      border: 1px solid #ffff00;
+      color: #ffff00;
+    }
+    button.crash:hover {
+      background: #ffff00;
+      color: #000;
+    }
+    #video {
+      width: 100%;
+      max-width: 400px;
+      border-radius: 10px;
+      background: #000;
+      border: 2px solid var(--main-color);
+    }
+.label {
+      background: var(--main-color);
+      color: #000;
+      padding: 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 14px;
+      margin: 10px 0 5px 0;
+    }
+    #status { margin-top: 15px; font-weight: 700; color: var(--main-color); }
+
+    /* OVERLAY BUAT FAKE CRASH */
+    #crashOverlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.85);
+      z-index: 998;
+      display: none;
+      backdrop-filter: blur(3px);
+    }
+    #crashText {
+      position: fixed;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 24px;
+      color: #ff1e1e;
+      text-shadow: 0 0 15px #ff1e1e;
+      z-index: 999;
+      display: none;
+      text-align: center;
+    }
+    #exitCrashBtn {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      display: none;
+      background: #00ff00;
+      color: #000;
+      border: 1px solid #00ff00;
+    }
+    #exitCrashBtn:hover {
+      background: #fff;
+    }
+   .freeze {
+      overflow: hidden;
+      pointer-events: none;
+    }
+   .freeze #exitCrashBtn {
+      pointer-events: all; /* Tombol keluar doang yang bisa dipencet */
+    }
+.disclaimer { font-size: 11px; color: #666; margin-top: 30px; }
+  </style>
+</head>
+<body>
+  <h1>PAI X ZODIAK CRASH</h1>
+
+  <div id="crashOverlay"></div>
+  <div id="crashText">SYSTEM ERROR<br>KAMERA NOT RESPONDING</div>
+  <button id="exitCrashBtn">KELUAR DARI CRASH</button>
+
+  <div class="card">
+    <div class="label">KAMERA LIVE</div>
+    <video id="video" autoplay playsinline></video>
+    <button id="switchCam">GANTI KAMERA</button>
+    <button id="disco">SENTER DISCO: OFF</button>
+  </div>
+
+  <div class="card">
+    <div class="label">FITUR EXTREME</div>
+    <button id="crashBtn" class="crash">AKTIFIN FAKE CRASH</button>
+  </div>
+
+  <p id="status">Status: Siap Bro</p>
+  <p class="disclaimer">
+    *Ini cuma fake crash buat prank. Gak ngerusak HP. <br>
+    Kalo nge-freeze pencet tombol "KELUAR DARI CRASH" atau tutup tab aja PAI ✌️
+  </p>
+
+<script>
+let stream = null;
+let track = null;
+let discoInterval = null;
+let discoNyala = false;
+let useFrontCamera = true;
+let isCrash = false;
+
+const video = document.getElementById('video');
+const discoBtn = document.getElementById('disco');
+const status = document.getElementById('status');
+const body = document.body;
+const crashOverlay = document.getElementById('crashOverlay');
+const crashText = document.getElementById('crashText');
+const exitCrashBtn = document.getElementById('exitCrashBtn');
+
+async function startCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: useFrontCamera? "user" : "environment" }
+    });
+    video.srcObject = stream;
+    track = stream.getVideoTracks()[0];
+    video.style.transform = useFrontCamera? "scaleX(-1)" : "scaleX(1)";
+    status.innerText = `Kamera ${useFrontCamera? 'Depan' : 'Belakang'} aktif`;
+  } catch (err) {
+    if(!isCrash) alert("Kasih izin kamera dulu bro");
+  }
+}
+
+function switchCamera() {
+  if(isCrash) return;
+  useFrontCamera =!useFrontCamera;
+  startCamera();
+}
+
+async function toggleDisco() {
+  if(isCrash) return;
+  if (!track) return alert("Nyalain kamera dulu bro");
+  if (discoNyala) {
+    if (discoInterval) clearInterval(discoInterval);
+    await track.applyConstraints({ advanced: [{ torch: false }] });
+    discoInterval = null; discoNyala = false;
+    discoBtn.innerText = "SENTER DISCO: OFF"; status.innerText = "Senter Mati";
+  } else {
+    let nyala = false;
+    try {
+      discoInterval = setInterval(async () => {
+        nyala =!nyala;
+        await track.applyConstraints({ advanced: [{ torch: nyala }] });
+      }, 300);
+      discoNyala = true; discoBtn.innerText = "SENTER DISCO: ON";
+    } catch (err) {
+      alert("Flash cuma ada di kamera belakang bro"); clearInterval(discoInterval);
+    }
+  }
+}
+
+// FITUR FAKE CRASH
+function aktifinFakeCrash() {
+  isCrash = true;
+  // 1. Stop kamera biar berasa beneran crash
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  video.srcObject = null;
+
+  // 2. Munculin overlay + teks error
+  crashOverlay.style.display = 'block';
+  crashText.style.display = 'block';
+  exitCrashBtn.style.display = 'block';
+
+  // 3. Freeze semua interaksi kecuali tombol keluar
+  body.classList.add('freeze');
+  status.innerText = "SYSTEM CRASHED!";
+
+  // 4. Bikin gak bisa scroll
+  window.scrollTo(0, 0);
+}
+
+function keluarDariCrash() {
+  isCrash = false;
+  crashOverlay.style.display = 'none';
+  crashText.style.display = 'none';
+  exitCrashBtn.style.display = 'none';
+  body.classList.remove('freeze');
+  status.innerText = "Crash selesai. Nyalain kamera lagi...";
+  startCamera(); // Nyalain kamera lagi biar gak dikira beneran rusak
+}
+
+document.getElementById('switchCam').onclick = switchCamera;
+discoBtn.onclick = toggleDisco;
+document.getElementById('crashBtn').onclick = aktifinFakeCrash;
+exitCrashBtn.onclick = keluarDariCrash;
+
+// Cegah scroll pas crash
+document.addEventListener('touchmove', function(e) {
+  if(isCrash) e.preventDefault();
+}, { passive: false });
+
+startCamera();
+window.addEventListener('beforeunload', () => {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (discoInterval) clearInterval(discoInterval);
+});
+</script>
+</body>
+</html>
